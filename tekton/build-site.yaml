@@ -1,0 +1,39 @@
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: jktlug-build-site
+spec:
+  description: Build the static Astro artifact and verify its legacy URLs over NGINX.
+  workspaces:
+    - name: source
+      description: Writable workspace containing a checkout at its root.
+  results:
+    - name: artifact-path
+      description: Path to the verified site relative to the source workspace.
+  steps:
+    - name: build
+      image: node:24-bookworm
+      workingDir: $(workspaces.source.path)
+      env:
+        - name: ASTRO_TELEMETRY_DISABLED
+          value: "1"
+      script: |
+        #!/bin/sh
+        set -eu
+        npm ci --prefix astro-preview
+        npm run build --prefix astro-preview
+    - name: verify
+      image: debian:13-slim
+      workingDir: $(workspaces.source.path)
+      script: |
+        #!/bin/sh
+        set -eu
+        export DEBIAN_FRONTEND=noninteractive
+        apt-get update
+        apt-get install -y --no-install-recommends nginx python3
+        preview_prefix="$PWD/astro-preview/"
+        mkdir -p "${preview_prefix}.nginx"
+        nginx -p "$preview_prefix" -c nginx.conf
+        trap 'nginx -p "$preview_prefix" -c nginx.conf -s quit' EXIT
+        python3 astro-preview/verify.py
+        printf '%s' astro-preview/dist > '$(results.artifact-path.path)'
