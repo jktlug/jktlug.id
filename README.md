@@ -2,7 +2,7 @@ JKTLUG.id: Jakarta Linux Users Group Website
 =============================================
 
 This is the website for the [Jakarta Linux Users Group](https://jktlug.id).
-It is a static site generated with [Hakyll] and deployed on a k3s node on a VPS.
+Astro builds the static site, and NGINX serves it on port 8080 in k3s.
 
 This repository was originally forked from the [Tokyo Linux Users Group](tlug.jp) website and is being migrated for Jakarta/Indonesia use.
 
@@ -10,41 +10,32 @@ Current design: https://design.penpot.app/?screen=viewer&file-id=42288968-6e5e-8
 
 ## Building
 
-The top-level `Test` script does a build, test, and optional release:
+Use Node.js 24 and npm to build from the repository root.
 
-    ./Test
+```sh
+npm ci --prefix astro-preview
+npm run build --prefix astro-preview
+python3 astro-preview/verify.py --artifact-only
+```
 
-Or manually:
-
-    stack build --test
-    stack exec site-compiler build
-
-Preview locally:
-
-    stack exec site-compiler watch -- --host 0.0.0.0
-
-Then open http://localhost:8000 in your browser.
+The build writes to `astro-preview/dist/`. See the [local NGINX instructions](astro-preview/README.md) to browse the site and test its redirects. `docker compose up --build` also builds and serves the site locally on port 80.
 
 ## Deployment
 
-Production is done by committing the compiled site to the `gh-pages`
-branch. Configure Netlify to serve from that branch.
+GitHub Actions builds the Astro artifact and tests it in `Dockerfile.runtime`. A push to `main` packages the verified artifact in an NGINX image, pushes it to Docker Hub, and updates the k3s Deployment. The GitLab workflow builds the same artifact for its container jobs and builds GitLab Pages with its own URL prefix.
+
+Tekton can build and verify the same artifact with the [site build Task](tekton/README.md).
 
 ## Project Structure
 
-- `app/SiteCompiler.hs` — Hakyll compiler rules
-- `src/JKTLUG/` — Wiki parser and link fixer modules
-- `docroot/` — Static HTML, CSS, images
-- `wiki/` — MediaWiki markup content
-- `template/` — Hakyll HTML templates
-- `_site/` — Generated static output
+- `astro-preview/` — Astro templates, bilingual Markdown, and the build and verification commands
+- `nginx-legacy.map` — Inventory and redirects for public wiki URLs, language variants, categories, and templates
+- `docroot/` — Source for legacy media, CSS, JavaScript, and event data served at their original URLs
+- `wiki/` — Original MediaWiki sources for attribution and legacy route verification
 
 ## Documentation
 
-See the `doc/` directory for developer notes:
-- `doc/how-it-works.md` — Architecture walkthrough
-- `doc/haskell-basics.md` — Haskell concepts used in this codebase
+- [k3s deployment](k3s/README.md)
+- [Historical development log](doc/development-log.md)
 
-[Hakyll]: https://jaspervdj.be/hakyll/
-[Netlify]: https://www.netlify.com/
 [Tokyo Linux Users Group]: https://JKTLUG.jp

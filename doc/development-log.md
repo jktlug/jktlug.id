@@ -1,7 +1,7 @@
 # Development Session Log
 
-This document captures major changes and decisions made during development
-sessions.
+This is the historical record from before the Astro migration. See the
+[current build instructions](../README.md) for today's workflow.
 
 ---
 
