@@ -1,0 +1,16 @@
+{
+  "name": "jktlug-astro-preview",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "build": "astro build"
+  },
+  "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "5.3.1",
+    "astro": "7.4.14"
+  }
+}

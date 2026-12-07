@@ -1,0 +1,25 @@
+---
+import { meetupDate, meetupTime, type Meetup } from '../meetups';
+import { copy, type Language } from '../site';
+
+interface Props {
+  event: Meetup['data'];
+  title: string;
+  href: string;
+  language: Language;
+  id?: string;
+}
+
+const { event, title, href, language, id } = Astro.props;
+---
+
+<a class="meetup-row" {href} {id}>
+  <span>
+    <span class="row-title">{title}</span>
+    <span class="row-meta">
+      <time datetime={event.start}>{meetupDate(event.start, language)}</time> ·
+      {meetupTime(event.start, event.end, language)} · {event.venue}
+    </span>
+  </span>
+  <span class="row-link" aria-hidden="true">{copy[language].moreInfo}</span>
+</a>

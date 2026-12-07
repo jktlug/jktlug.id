@@ -1,0 +1,68 @@
+# NGINX resolves directory index files internally. Redirect only explicit
+# client requests for the old index URLs.
+map $request_uri $index_alias {
+    default "";
+    ~^/index\.html(?:\?|$) /;
+    ~^/wiki/index\.html(?:\?|$) /wiki/;
+}
+
+# Legacy URL inventory. $uri normalizes percent-encoded colons.
+map $uri $legacy_destination {
+    default "";
+    /index.html $index_alias;
+    /index.id.html /id/;
+    /wiki /wiki/;
+    /wiki/index.html $index_alias;
+    /wiki/Category:Meetings /meetups/;
+    /wiki/Category:Meetings.html /meetups/;
+
+    /wiki/Main_Page /wiki/;
+    /wiki/Main_Page.html /wiki/;
+    /wiki/Main_Page.id /id/wiki/;
+    /wiki/Main_Page.id.html /id/wiki/;
+
+    /wiki/Meetings /meetups/;
+    /wiki/Meetings.html /meetups/;
+    /wiki/Meetings.id /id/meetups/;
+    /wiki/Meetings.id.html /id/meetups/;
+
+    /wiki/Current_Meeting /meetups/2026-11-opensuse-leap/;
+    /wiki/Current_Meeting.html /meetups/2026-11-opensuse-leap/;
+    /wiki/Current_Meeting.id /id/meetups/2026-11-opensuse-leap/;
+    /wiki/Current_Meeting.id.html /id/meetups/2026-11-opensuse-leap/;
+
+    /wiki/Meetings:2026:08 /meetups/2026-08-debian-day/;
+    /wiki/Meetings:2026:08.html /meetups/2026-08-debian-day/;
+    /wiki/Meetings:2026:08.id /id/meetups/2026-08-debian-day/;
+    /wiki/Meetings:2026:08.id.html /id/meetups/2026-08-debian-day/;
+
+    /wiki/Meetings:2026:09 /meetups/2026-09-september-meetup/;
+    /wiki/Meetings:2026:09.html /meetups/2026-09-september-meetup/;
+    /wiki/Meetings:2026:09.id /id/meetups/2026-09-september-meetup/;
+    /wiki/Meetings:2026:09.id.html /id/meetups/2026-09-september-meetup/;
+
+    /wiki/Meetings:2026:11 /meetups/2026-11-opensuse-leap/;
+    /wiki/Meetings:2026:11.html /meetups/2026-11-opensuse-leap/;
+    /wiki/Meetings:2026:11.id /id/meetups/2026-11-opensuse-leap/;
+    /wiki/Meetings:2026:11.id.html /id/meetups/2026-11-opensuse-leap/;
+
+    /wiki/jktlug:organization /organization/;
+    /wiki/jktlug:organization.html /organization/;
+    /wiki/jktlug:organization.id /id/organization/;
+    /wiki/jktlug:organization.id.html /id/organization/;
+
+    /wiki/Supporters /supporters/;
+    /wiki/Supporters.html /supporters/;
+    /wiki/Supporters.id /id/supporters/;
+    /wiki/Supporters.id.html /id/supporters/;
+
+    /wiki/Code_of_Conduct /code-of-conduct/;
+    /wiki/Code_of_Conduct.html /code-of-conduct/;
+    /wiki/Code_of_Conduct.id /id/code-of-conduct/;
+    /wiki/Code_of_Conduct.id.html /id/code-of-conduct/;
+
+    /wiki/Template:Meetings:Vitals /wiki/meeting-vitals/;
+    /wiki/Template:Meetings:Vitals.html /wiki/meeting-vitals/;
+    /wiki/Template:Meetings:Vitals.id /id/wiki/meeting-vitals/;
+    /wiki/Template:Meetings:Vitals.id.html /id/wiki/meeting-vitals/;
+}

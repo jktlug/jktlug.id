@@ -1,0 +1,15 @@
+---
+import { copy, wikiSource, type Language } from '../site';
+
+interface Props {
+  page: string;
+  language: Language;
+}
+
+const { page, language } = Astro.props;
+---
+
+<p class="source-credit">
+  <a href={wikiSource(page, language)}>{copy[language].source}</a> ·
+  <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+</p>
