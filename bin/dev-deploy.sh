@@ -3,9 +3,9 @@
 #
 # Usage:
 #   bin/dev-deploy.sh             # rebuild site, image, import, roll out
-#   bin/dev-deploy.sh --skip-site # skip `stack exec site-compiler build`
+#   bin/dev-deploy.sh --skip-site # reuse astro-preview/dist/
 #
-# Requires: docker, stack, kubectl, and sudo for `k3s ctr images import`.
+# Requires: Node.js, npm, docker, kubectl, and sudo for `k3s ctr images import`.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -14,14 +14,13 @@ IMAGE="docker.io/library/jktlug-website:dev"
 NAMESPACE="jktlug-dev"
 
 if [[ "${1:-}" != "--skip-site" ]]; then
-    if ! command -v stack >/dev/null 2>&1; then
-        echo "!! 'stack' not found on PATH. Either:"
-        echo "   - install it:  curl -sSL https://get.haskellstack.org/ | sh"
-        echo "   - or rerun with --skip-site to reuse the existing _site/"
+    if ! command -v npm >/dev/null 2>&1; then
+        echo "Install Node.js 24 and npm, or pass --skip-site to reuse astro-preview/dist/." >&2
         exit 1
     fi
-    echo "==> Building site (_site/)"
-    stack exec site-compiler build
+    echo "==> Building site (astro-preview/dist/)"
+    npm ci --prefix astro-preview
+    npm run build --prefix astro-preview
 fi
 
 echo "==> Building image $IMAGE"

@@ -1,7 +1,7 @@
 # GitHub Actions CI/CD for jktlug.id
 #
 # Pipeline:
-#   build-site → test → push-image → deploy-k3s
+#   build-site → test-runtime → push-image → deploy-k3s
 #
 # Organization Variables:
 #   DOCKERHUB_USERNAME
@@ -21,8 +21,7 @@ on:
     branches: [main]
 
 env:
-  STACK_VERSION: "3.11.1"
-  STACK_ROOT: /root/.stack
+  ASTRO_TELEMETRY_DISABLED: "1"
 
 permissions:
   contents: read
@@ -35,119 +34,61 @@ jobs:
 
   build-site:
     runs-on: ubuntu-latest
-    container: haskell:9.8.4-bullseye
 
     steps:
-      - name: Install system dependencies
-        run: |
-          apt-get update
-          apt-get install -y --no-install-recommends \
-            bash \
-            ca-certificates \
-            curl \
-            git \
-            pkg-config \
-            zlib1g-dev \
-            libgmp-dev \
-            libffi-dev \
-            libncurses-dev \
-            make \
-            build-essential \
-            dpkg-dev
-
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Cache Stack
-        uses: actions/cache@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
-          path: /root/.stack
-          key: stack-${{ hashFiles('stack.yaml.lock', 'jktlug-website.cabal') }}
-          restore-keys: |
-            stack-
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: astro-preview/package-lock.json
 
-      - name: Check Haskell toolchain
+      - name: Build Astro site
+        working-directory: astro-preview
         run: |
-          ghc --version
-          stack --version
-
-      - name: Build site
-        run: |
-          stack build \
-            --dependencies-only \
-            --no-terminal \
-            --allow-different-user
-
-          stack build \
-            --no-terminal \
-            --allow-different-user
-
-          stack exec site-compiler rebuild
+          npm ci
+          npm run build
+          python3 verify.py --artifact-only
 
       - name: Upload site artifact
         uses: actions/upload-artifact@v4
         with:
           name: static-site
-          path: _site/
+          path: astro-preview/dist/
+          if-no-files-found: error
           retention-days: 1
 
-
-  # ==========================================================================
-  # Test suite
-  # ==========================================================================
-
-  test:
+  test-runtime:
+    needs: build-site
     runs-on: ubuntu-latest
-    container: haskell:9.8.4-bullseye
 
     steps:
-      - name: Install system dependencies
-        run: |
-          apt-get update
-          apt-get install -y --no-install-recommends \
-            bash \
-            ca-certificates \
-            curl \
-            git \
-            pkg-config \
-            zlib1g-dev \
-            libgmp-dev \
-            libffi-dev \
-            libncurses-dev \
-            make \
-            build-essential \
-            dpkg-dev
-
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Cache Stack
-        uses: actions/cache@v4
+      - name: Download site artifact
+        uses: actions/download-artifact@v4
         with:
-          path: /root/.stack
-          key: stack-${{ hashFiles('stack.yaml.lock', 'jktlug-website.cabal') }}
-          restore-keys: |
-            stack-
+          name: static-site
+          path: astro-preview/dist
 
-      - name: Check Haskell toolchain
+      - name: Verify the production image over HTTP
         run: |
-          ghc --version
-          stack --version
-
-      - name: Run tests
-        run: |
-          stack build \
-            --test \
-            --no-terminal \
-            --allow-different-user
-
+          docker build -f Dockerfile.runtime -t jktlug-runtime-test .
+          docker run --rm -d --name jktlug-runtime-test -p 127.0.0.1:18080:8080 jktlug-runtime-test
+          trap 'docker stop jktlug-runtime-test' EXIT
+          curl --fail --silent --show-error --retry 5 --retry-all-errors -o /dev/null http://127.0.0.1:18080/
+          python3 astro-preview/verify.py
 
   # ==========================================================================
   # Build and push Docker image
   # ==========================================================================
 
   push-image:
-    needs: [build-site, test]
+    needs: [build-site, test-runtime]
 
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
 
@@ -164,7 +105,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: static-site
-          path: _site
+          path: astro-preview/dist
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3

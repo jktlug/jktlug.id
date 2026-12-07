@@ -1,18 +1,7 @@
 # GitLab CI/CD for JKTLUG.id
 #
-# Strategy: Native Stack build (persistent ~/.stack on the shell runner) +
-# lightweight runtime Docker image
-#
-# Why native Stack instead of pure Docker build?
-#   The Dockerfile uses BuildKit cache mounts (--mount=type=cache) which are
-#   lost on every Docker-in-Docker job because each job gets a fresh daemon.
-#   Native Stack builds on the shell runner keep ~/.stack on the host disk,
-#   so dependency compilation persists between pipelines for free.
-#
-# Pipeline overview (branch-based):
-#   push to dev  → build-site → test → docker-build-dev → deploy-k3s-dev (local k3s)
-#   push to main → build-site → test → pages (GitLab Pages)
-#                                  → docker-build → deploy-k3s (release, manual)
+# Build the Astro artifact once for the k3s image. Pages builds separately
+# with its own public URL prefix.
 
 stages:
   - build
@@ -26,69 +15,48 @@ variables:
   GIT_DEPTH: 10
   # GitLab Container Registry image name
   IMAGE_NAME: $CI_REGISTRY_IMAGE
-  # Stack version matching the Dockerfile
-  STACK_VERSION: "3.11.1"
+  ASTRO_TELEMETRY_DISABLED: "1"
 
-# ============================================================================
-# Job template for native Stack builds
-# ============================================================================
-# Note: no GitLab `cache:` for ~/.stack — these jobs run on the shell executor,
-# so ~/.stack persists on the host disk between jobs. The cache mechanism
-# (compress/upload/download/decompress) would be pure overhead here.
-.stack-build:
-  image: debian:13
+.astro-build:
+  image: node:24-bookworm
+  tags: [docker]
   before_script:
-    # Install Stack if not already present (debian:13 may have an old one)
-    - |
-      if ! command -v stack &> /dev/null || ! stack --version | grep -q "$STACK_VERSION"; then
-        echo "Installing Stack ${STACK_VERSION}..."
-        curl -sSL https://get.haskellstack.org/ | sh -s - -d /usr/local/bin
-      fi
-    - stack --version
+    - npm ci --prefix astro-preview --cache .npm --prefer-offline
+  cache:
+    key:
+      files:
+        - astro-preview/package-lock.json
+    paths:
+      - .npm/
 
-# ============================================================================
-# Stage: build
-# ============================================================================
 build-site:
-  extends: .stack-build
+  extends: .astro-build
   stage: build
-  tags: [shell]
   script:
-    - stack setup --no-terminal
-    - stack build --dependencies-only --no-terminal
-    - stack build --no-terminal
-    - stack exec site-compiler rebuild
+    - npm run build --prefix astro-preview
   artifacts:
     paths:
-      - _site/
+      - astro-preview/dist/
     expire_in: 1 day
 
-# ============================================================================
-# Stage: test
-# ============================================================================
 run-tests:
-  extends: .stack-build
   stage: test
-  tags: [shell]
-  script:
-    - stack build --test --no-terminal
-  dependencies: []  # tests don't need the compiled site artifact
-# ============================================================================
-# Stage: deploy  (GitLab Pages)
-# ============================================================================
-# GitLab requires the job to be named "pages" and the artifact path to be
-# "public/". The site becomes available at:
-#   https://<namespace>.gitlab.io/<project-name>
-pages:
-  stage: deploy
-  image: busybox
+  image: debian:13
   tags: [docker]
-  dependencies:
-    - build-site
+  dependencies: [build-site]
   script:
-    - mv _site public
-    # Optional: custom domain for Pages
-    # - echo "JKTLUG.id" > public/CNAME
+    - apt-get update && apt-get install -y --no-install-recommends nginx python3
+    - mkdir -p astro-preview/.nginx
+    - nginx -p "$CI_PROJECT_DIR/astro-preview/" -c nginx.conf
+    - python3 astro-preview/verify.py
+
+pages:
+  extends: .astro-build
+  stage: deploy
+  dependencies: []
+  script:
+    - ASTRO_PAGES_URL="$CI_PAGES_URL" npm run build --prefix astro-preview
+    - mv astro-preview/dist public
   artifacts:
     paths:
       - public/
@@ -98,8 +66,7 @@ pages:
 # ============================================================================
 # Stage: containerize  (GitLab Container Registry)
 # ============================================================================
-# Builds a lightweight runtime image using the pre-built _site/ directory.
-# This avoids re-running the full Haskell build inside Docker.
+# Package the Astro artifact in an NGINX runtime image.
 docker-build:
   stage: containerize
   image: docker:24
