@@ -1,6 +1,8 @@
 # Build artifacts
-.stack-work/
 dist/
+astro-preview/node_modules/
+astro-preview/.astro/
+astro-preview/.nginx/
 
 # Git
 .git/

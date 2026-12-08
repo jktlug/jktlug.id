@@ -1,0 +1,29 @@
+---
+import type { Meetup } from '../meetups';
+import { meetupDate, meetupTime } from '../meetups';
+import { copy, type Language } from '../site';
+
+interface Props {
+  event: Meetup['data'];
+  language: Language;
+  compact?: boolean;
+}
+
+const { event, language, compact } = Astro.props;
+const text = copy[language];
+---
+
+<dl class:list={['meetup-facts', { 'meetup-facts-compact': compact }]}>
+  <div>
+    <dt id={language === 'id' ? 'tanggal' : 'date'}>{text.date}</dt>
+    <dd><time datetime={event.start}>{meetupDate(event.start, language)}</time></dd>
+  </div>
+  <div>
+    <dt id={language === 'id' ? 'waktu' : 'time'}>{text.time}</dt>
+    <dd>{meetupTime(event.start, event.end, language)}</dd>
+  </div>
+  <div>
+    <dt id={language === 'id' ? 'lokasi' : 'location'}>{text.venue}</dt>
+    <dd>{event.venue}</dd>
+  </div>
+</dl>

@@ -1,6 +1,6 @@
 # K3s Deployment for JKTLUG.id
 
-These manifests deploy the **JKTLUG.id** static site to a [K3s](https://k3s.io/) cluster using the production Docker image built by GitHub Actions and pushed to GitHub Container Registry (GHCR).
+These manifests deploy the **JKTLUG.id** static site to a [K3s](https://k3s.io/) cluster. The Tekton build task verifies the Astro artifact, and `Dockerfile.runtime` packages it in an NGINX image. The Service forwards requests to port 8080 in the container.
 
 ## Files
 
@@ -16,20 +16,21 @@ These manifests deploy the **JKTLUG.id** static site to a [K3s](https://k3s.io/)
 ## Prerequisites
 
 1. A running K3s cluster (single-node or multi-node).
-2. The GitHub Actions CI/CD workflow has pushed an image to GHCR:
+2. The release pipeline has published a tagged runtime image to your registry, for example:
    ```
-   ghcr.io/jktlug/JKTLUG.id:latest
+   <registry>/<repository>:<commit-sha>
    ```
+   For a manual installation, set `deployment.yaml` to the image you intend to run before applying it.
 3. DNS A/AAAA records pointing `JKTLUG.id` and `www.JKTLUG.id` to your K3s node(s) or a load balancer in front of them.
-4. (Optional) If the GHCR image is **private**, create a pull secret first:
+4. (Optional) If the Docker Hub image is **private**, create a pull secret first:
    ```bash
-   kubectl create secret docker-registry ghcr-pull-secret \
+   kubectl create secret docker-registry dockerhub-pull-secret \
      --namespace jktlug \
-     --docker-server=ghcr.io \
-     --docker-username=<GITHUB_USERNAME> \
-     --docker-password=<GITHUB_PERSONAL_ACCESS_TOKEN>
+     --docker-server=https://index.docker.io/v1/ \
+     --docker-username=<DOCKERHUB_USERNAME> \
+     --docker-password=<DOCKERHUB_TOKEN>
    ```
-   Then uncomment the `imagePullSecrets` block in `deployment.yaml`.
+   Then add `dockerhub-pull-secret` to `imagePullSecrets` in `deployment.yaml`.
 
 ## Quick start
 
@@ -83,10 +84,8 @@ kubectl port-forward -n jktlug svc/jktlug-website 8080:80
 
 ## Updating the site
 
-When the CI/CD pipeline pushes a new image to GHCR, the deployment will pick it up on the next sync (if using GitOps) or you can force a rolling restart:
+After the release pipeline updates the Deployment to the new image tag, check its status with:
 
 ```bash
-kubectl rollout restart deployment/jktlug-website -n jktlug
+kubectl rollout status deployment/jktlug-website -n jktlug
 ```
-
-For a more GitOps-friendly approach, pin the image to a specific commit SHA in `deployment.yaml` and update the manifest (or use a tool like ArgoCD / Flux) when the CI pipeline completes.

@@ -1,0 +1,90 @@
+---
+import { Image } from 'astro:assets';
+import logo from '../../../docroot/images/jktlug-logo.png';
+import { copy, languages, publicPath, siteName, type Language } from '../site';
+import '@fontsource-variable/plus-jakarta-sans';
+import '../styles/site.css';
+
+interface Props {
+  language: Language;
+  section: string;
+  title?: string;
+}
+
+const { language, section, title } = Astro.props;
+const text = copy[language];
+const canonical = publicPath(language, section);
+const themes = ['system', 'light', 'dark'] as const;
+---
+
+<!doctype html>
+<html lang={language}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={text.description} />
+    <title>{title ? `${title} · JKTLUG` : siteName}</title>
+    <link rel="canonical" href={canonical} />
+    {languages.map((code) => <link rel="alternate" hreflang={code} href={publicPath(code, section)} />)}
+  </head>
+  <body class:list={{ 'home-page': !section }}>
+    <a class="skip-link" href="#main">{text.skip}</a>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href={publicPath(language)}>
+          <span class="brand-mark"><Image src={logo} alt="" width={104} height={130} loading="eager" /></span>
+          <span>{siteName}</span>
+        </a>
+        <div class="header-controls">
+          <nav class="languages" aria-label={text.language}>
+            {languages.map((code) => (
+              <a href={publicPath(code, section)} lang={code} hreflang={code}
+                aria-current={code === language ? 'page' : undefined}
+                aria-label={code === 'en' ? 'English' : 'Bahasa Indonesia'}>{code.toUpperCase()}</a>
+            ))}
+          </nav>
+          <details class="theme-picker">
+            <summary>
+              {themes.map((theme) => <span class={`theme-label theme-label-${theme}`}>{text[theme]}</span>)}
+            </summary>
+            <fieldset>
+              <legend class="visually-hidden">{text.theme}</legend>
+              {themes.map((theme) => (
+                <label><input type="radio" name="theme" id={`theme-${theme}`} checked={theme === 'system'} /> {text[theme]}</label>
+              ))}
+            </fieldset>
+          </details>
+        </div>
+      </div>
+    </header>
+    <div class="container site-grid">
+      <nav class="main-nav" aria-label={text.navigation}>
+        <div class="nav-group">
+          <p>{text.general}</p>
+          <ul>
+            <li><a href={publicPath(language, 'wiki')} aria-current={section === 'wiki' ? 'page' : undefined}>{text.wiki}</a></li>
+            <li><a href={publicPath(language, 'organization')} aria-current={section === 'organization' ? 'page' : undefined}>{text.organization}</a></li>
+            <li><a href={publicPath(language, 'supporters')} aria-current={section === 'supporters' ? 'page' : undefined}>{text.supporters}</a></li>
+            <li><a href={publicPath(language, 'code-of-conduct')} aria-current={section === 'code-of-conduct' ? 'page' : undefined}>{text.conduct}</a></li>
+          </ul>
+        </div>
+        <div class="nav-group">
+          <p>{text.meetings}</p>
+          <ul>
+            <li><a href={`${publicPath(language)}#next-meetup`}>{text.next}</a></li>
+            <li><a href={publicPath(language, 'meetups')} aria-current={section === 'meetups' ? 'page' : undefined}>{text.archive}</a></li>
+          </ul>
+        </div>
+      </nav>
+      <main id="main">
+        <slot />
+      </main>
+    </div>
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <a href={publicPath(language)}>{siteName}</a>
+        <a href="https://github.com/jktlug/jktlug.id">GitHub</a>
+      </div>
+    </footer>
+  </body>
+</html>
