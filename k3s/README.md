@@ -1,6 +1,6 @@
 # K3s Deployment for JKTLUG.id
 
-These manifests deploy the **JKTLUG.id** static site to a [K3s](https://k3s.io/) cluster. GitHub Actions builds the static Astro artifact and publishes the NGINX image to Docker Hub. The Service forwards requests to port 8080 in the container.
+These manifests deploy the **JKTLUG.id** static site to a [K3s](https://k3s.io/) cluster. The Tekton build task verifies the Astro artifact, and `Dockerfile.runtime` packages it in an NGINX image. The Service forwards requests to port 8080 in the container.
 
 ## Files
 
@@ -16,11 +16,11 @@ These manifests deploy the **JKTLUG.id** static site to a [K3s](https://k3s.io/)
 ## Prerequisites
 
 1. A running K3s cluster (single-node or multi-node).
-2. The GitHub Actions CI/CD workflow has pushed an image to Docker Hub:
+2. The release pipeline has published a tagged runtime image to your registry, for example:
    ```
-   docker.io/<DOCKERHUB_USERNAME>/jktlug.id:<commit-sha>
+   <registry>/<repository>:<commit-sha>
    ```
-   The workflow sets the Deployment to that tag. For a manual installation, set `deployment.yaml` to the image you intend to run before applying it.
+   For a manual installation, set `deployment.yaml` to the image you intend to run before applying it.
 3. DNS A/AAAA records pointing `JKTLUG.id` and `www.JKTLUG.id` to your K3s node(s) or a load balancer in front of them.
 4. (Optional) If the Docker Hub image is **private**, create a pull secret first:
    ```bash
@@ -84,7 +84,7 @@ kubectl port-forward -n jktlug svc/jktlug-website 8080:80
 
 ## Updating the site
 
-The GitHub Actions workflow sets the image to the commit SHA and waits for the rollout. To check its status locally, run:
+After the release pipeline updates the Deployment to the new image tag, check its status with:
 
 ```bash
 kubectl rollout status deployment/jktlug-website -n jktlug

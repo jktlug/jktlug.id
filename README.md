@@ -22,9 +22,7 @@ The build writes to `astro-preview/dist/`. See the [local NGINX instructions](as
 
 ## Deployment
 
-GitHub Actions builds the Astro artifact and tests it in `Dockerfile.runtime`. A push to `main` packages the verified artifact in an NGINX image, pushes it to Docker Hub, and updates the k3s Deployment. The GitLab workflow builds the same artifact for its container jobs and builds GitLab Pages with its own URL prefix.
-
-Tekton can build and verify the same artifact with the [site build Task](tekton/README.md).
+The [Tekton build task](tekton/README.md) builds the Astro artifact and verifies its legacy URLs through NGINX. The release pipeline can package the verified artifact with `Dockerfile.runtime`, publish the image to a registry, and roll it out to k3s.
 
 ## Project Structure
 

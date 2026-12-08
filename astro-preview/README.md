@@ -36,4 +36,4 @@ The migrated Markdown and bundled logo come from commit `1d742e0` on `main`. Pag
 
 The build copies `/images/jktlug-logo.png`, `/images/jktlug.png`, `/css/common.css`, `/css/jktlug.css`, `/js/events.js`, and `/data/events.json` verbatim from `docroot/`. `Special:Listusers` and `Category:Articles` had no generated pages and continue to return 404. The migration preserves their references as text.
 
-`verify.py` checks that every inventoried URL redirects directly to its intended page, every destination serves static HTML, and all legacy asset bytes match. CI tests the production image before publishing. The GitLab Pages job emits `_redirects` from the same map and uses the Pages URL prefix. Its two index files serve the same canonical content directly because GitLab Pages serves existing files before redirects. [GitLab Pages redirect behavior](https://docs.gitlab.com/user/project/pages/redirects/)
+`verify.py` checks that every inventoried URL redirects directly to its intended page, every destination serves static HTML, and all legacy asset bytes match. The Tekton Task runs these checks over NGINX before handing the artifact to the image build.
