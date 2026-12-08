@@ -1,0 +1,16 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jktlug-website
+  namespace: jktlug-dev
+spec:
+  replicas: 1
+  template:
+    spec:
+      nodeSelector:
+        workload: production
+      imagePullSecrets:
+        - name: registry-credentials
+      containers:
+        - name: nginx
+          imagePullPolicy: Always
