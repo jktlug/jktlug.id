@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: jktlug-dev
+
+resources:
+  - ../../base
+
+images:
+  - name: docker.io/library/jktlug-website
+    newName: registry.industrialisasi.com/jktlug-website
+    digest: sha256:51d0a8be2ffd463e8abfcaef91ac8645ccc28a219371c009e53364dcdc866f3e
+
+patches:
+  - path: deployment-patch.yaml
+  - path: service-patch.yaml
