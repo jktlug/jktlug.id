@@ -1,0 +1,119 @@
+{
+  "apiVersion": "tekton.dev/v1",
+  "kind": "PipelineRun",
+  "metadata": {
+    "generateName": "jktlug-ci-cd-",
+    "namespace": "ci"
+  },
+  "spec": {
+    "params": [
+      {
+        "name": "revision",
+        "value": "dd3fe78d7aee8f368bdd8a250cf02e1584547247"
+      }
+    ],
+    "pipelineRef": {
+      "name": "jktlug-ci-cd"
+    },
+    "taskRunSpecs": [
+      {
+        "pipelineTaskName": "publish-image",
+        "podTemplate": {
+          "hostUsers": false,
+          "nodeSelector": {
+            "workload": "ci"
+          },
+          "securityContext": {
+            "fsGroup": 1000,
+            "runAsGroup": 1000,
+            "runAsNonRoot": true,
+            "runAsUser": 1000,
+            "seLinuxOptions": {
+              "level": "s0:c101,c987",
+              "type": "container_userns_t"
+            },
+            "seccompProfile": {
+              "type": "RuntimeDefault"
+            }
+          },
+          "tolerations": [
+            {
+              "effect": "NoSchedule",
+              "key": "dedicated",
+              "operator": "Equal",
+              "value": "ci"
+            }
+          ]
+        },
+        "serviceAccountName": "buildkit"
+      },
+      {
+        "pipelineTaskName": "publish-gitops",
+        "podTemplate": {
+          "hostUsers": true,
+          "nodeSelector": {
+            "workload": "ci"
+          },
+          "securityContext": {
+            "seccompProfile": {
+              "type": "RuntimeDefault"
+            }
+          },
+          "tolerations": [
+            {
+              "effect": "NoSchedule",
+              "key": "dedicated",
+              "operator": "Equal",
+              "value": "ci"
+            }
+          ]
+        },
+        "serviceAccountName": "jktlug-gitops"
+      }
+    ],
+    "taskRunTemplate": {
+      "podTemplate": {
+        "hostUsers": false,
+        "nodeSelector": {
+          "workload": "ci"
+        },
+        "securityContext": {
+          "seccompProfile": {
+            "type": "RuntimeDefault"
+          }
+        },
+        "tolerations": [
+          {
+            "effect": "NoSchedule",
+            "key": "dedicated",
+            "operator": "Equal",
+            "value": "ci"
+          }
+        ]
+      },
+      "serviceAccountName": "jktlug-build"
+    },
+    "timeouts": {
+      "pipeline": "30m0s"
+    },
+    "workspaces": [
+      {
+        "name": "source",
+        "volumeClaimTemplate": {
+          "metadata": {},
+          "spec": {
+            "accessModes": [
+              "ReadWriteOnce"
+            ],
+            "resources": {
+              "requests": {
+                "storage": "4Gi"
+              }
+            },
+            "storageClassName": "local-path"
+          }
+        }
+      }
+    ]
+  }
+}

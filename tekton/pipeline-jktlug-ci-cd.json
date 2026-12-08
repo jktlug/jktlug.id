@@ -1,0 +1,93 @@
+{
+  "apiVersion": "tekton.dev/v1",
+  "kind": "Pipeline",
+  "metadata": {
+    "name": "jktlug-ci-cd",
+    "namespace": "ci"
+  },
+  "spec": {
+    "params": [
+      {
+        "name": "revision",
+        "type": "string"
+      }
+    ],
+    "results": [
+      {
+        "description": "",
+        "name": "image-digest",
+        "value": "$(tasks.publish-image.results.image-digest)"
+      },
+      {
+        "description": "",
+        "name": "image-name",
+        "value": "$(tasks.publish-image.results.image-name)"
+      }
+    ],
+    "tasks": [
+      {
+        "name": "build-site",
+        "params": [
+          {
+            "name": "revision",
+            "value": "$(params.revision)"
+          }
+        ],
+        "taskRef": {
+          "kind": "Task",
+          "name": "jktlug-build"
+        },
+        "workspaces": [
+          {
+            "name": "source",
+            "workspace": "source"
+          }
+        ]
+      },
+      {
+        "name": "publish-image",
+        "params": [
+          {
+            "name": "revision",
+            "value": "$(params.revision)"
+          }
+        ],
+        "runAfter": [
+          "build-site"
+        ],
+        "taskRef": {
+          "kind": "Task",
+          "name": "jktlug-publish"
+        },
+        "workspaces": [
+          {
+            "name": "source",
+            "workspace": "source"
+          }
+        ]
+      },
+      {
+        "name": "publish-gitops",
+        "params": [
+          {
+            "name": "revision",
+            "value": "$(params.revision)"
+          },
+          {
+            "name": "image-digest",
+            "value": "$(tasks.publish-image.results.image-digest)"
+          }
+        ],
+        "taskRef": {
+          "kind": "Task",
+          "name": "jktlug-publish-gitops"
+        }
+      }
+    ],
+    "workspaces": [
+      {
+        "name": "source"
+      }
+    ]
+  }
+}

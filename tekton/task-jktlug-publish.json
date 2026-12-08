@@ -1,0 +1,109 @@
+{
+  "apiVersion": "tekton.dev/v1",
+  "kind": "Task",
+  "metadata": {
+    "name": "jktlug-publish",
+    "namespace": "ci"
+  },
+  "spec": {
+    "params": [
+      {
+        "name": "revision",
+        "type": "string"
+      }
+    ],
+    "results": [
+      {
+        "name": "image-digest",
+        "type": "string"
+      },
+      {
+        "name": "image-name",
+        "type": "string"
+      }
+    ],
+    "steps": [
+      {
+        "computeResources": {
+          "limits": {
+            "cpu": "1",
+            "memory": "768Mi"
+          },
+          "requests": {
+            "cpu": "200m",
+            "memory": "256Mi"
+          }
+        },
+        "env": [
+          {
+            "name": "HOME",
+            "value": "/home/user"
+          },
+          {
+            "name": "BUILDKITD_FLAGS",
+            "value": "--oci-worker-snapshotter=native"
+          },
+          {
+            "name": "REVISION",
+            "value": "$(params.revision)"
+          },
+          {
+            "name": "SOURCE",
+            "value": "$(workspaces.source.path)"
+          }
+        ],
+        "image": "moby/buildkit:v0.35.1-rootless",
+        "name": "build",
+        "script": "#!/bin/sh\nset -eu\n\ntest \"$(id -u)\" -eq 1000\nawk '$1 == 0 && $2 != 0 && $3 == 262144 {ok=1} END {exit !ok}' /proc/self/uid_map\nawk '$1 == 0 && $2 != 0 && $3 == 262144 {ok=1} END {exit !ok}' /proc/self/gid_map\ngrep -q ':container_userns_t:' /proc/self/attr/current\nawk '$1 == \"Seccomp:\" && $2 == 2 {ok=1} END {exit !ok}' /proc/self/status\n\necho \"=== Security checks passed ===\"\n\nmkdir -p /tmp/context/astro-preview\n\ncp -R \"$SOURCE/astro-preview/dist\" /tmp/context/astro-preview/\ncp \"$SOURCE/nginx.conf\" /tmp/context/\ncp \"$SOURCE/nginx-legacy.map\" /tmp/context/\ncp \"$SOURCE/Dockerfile.runtime\" /tmp/context/\n\ntest -s /tmp/context/astro-preview/dist/index.html\n\nexport DOCKER_CONFIG=/registry-auth\n\nIMAGE=\"registry.industrialisasi.com/jktlug-website:$REVISION\"\n\nbuildctl-daemonless.sh build \\\n  --frontend dockerfile.v0 \\\n  --local context=/tmp/context \\\n  --local dockerfile=/tmp/context \\\n  --opt filename=Dockerfile.runtime \\\n  --output \"type=image,name=$IMAGE,push=true\" \\\n  --metadata-file /tmp/build-metadata.json\n\ncat /tmp/build-metadata.json\n\nDIGEST=$(sed -n 's/.*\"containerimage.digest\": \"\\(sha256:[0-9a-f]*\\)\".*/\\1/p' /tmp/build-metadata.json)\n\ntest \"${#DIGEST}\" -eq 71\n\nprintf '%s' \"$DIGEST\" > \"$(results.image-digest.path)\"\nprintf '%s' \"$IMAGE\" > \"$(results.image-name.path)\"\n\necho \"=== JKTLUG image published ===\"\necho \"$IMAGE\"\necho \"$DIGEST\"\n",
+        "securityContext": {
+          "privileged": false,
+          "procMount": "Unmasked",
+          "runAsGroup": 1000,
+          "runAsNonRoot": true,
+          "runAsUser": 1000,
+          "seccompProfile": {
+            "localhostProfile": "profiles/buildkit-v3.json",
+            "type": "Localhost"
+          }
+        },
+        "volumeMounts": [
+          {
+            "mountPath": "/home/user/.local/share/buildkit",
+            "name": "buildkit-data"
+          },
+          {
+            "mountPath": "/registry-auth",
+            "name": "registry-auth",
+            "readOnly": true
+          }
+        ]
+      }
+    ],
+    "volumes": [
+      {
+        "emptyDir": {
+          "sizeLimit": "2Gi"
+        },
+        "name": "buildkit-data"
+      },
+      {
+        "name": "registry-auth",
+        "secret": {
+          "items": [
+            {
+              "key": ".dockerconfigjson",
+              "path": "config.json"
+            }
+          ],
+          "secretName": "registry-push-credentials"
+        }
+      }
+    ],
+    "workspaces": [
+      {
+        "name": "source",
+        "readOnly": true
+      }
+    ]
+  }
+}
