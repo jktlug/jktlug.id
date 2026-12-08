@@ -1,0 +1,30 @@
+{
+  "apiVersion": "tekton.dev/v1",
+  "kind": "Task",
+  "metadata": {
+    "name": "jktlug-update-gitops",
+    "namespace": "ci"
+  },
+  "spec": {
+    "params": [
+      {
+        "name": "image-digest",
+        "type": "string"
+      }
+    ],
+    "steps": [
+      {
+        "computeResources": {},
+        "env": [
+          {
+            "name": "IMAGE_DIGEST",
+            "value": "$(params.image-digest)"
+          }
+        ],
+        "image": "node:24-bookworm",
+        "name": "update",
+        "script": "#!/bin/sh\nset -eu\n\nprintf '%s\\n' \"$IMAGE_DIGEST\" |\n  grep -Eq '^sha256:[0-9a-f]{64}$'\n\ngit clone --depth 1 --branch main \\\n  https://github.com/jktlug/jktlug.id.git \\\n  /tmp/gitops-repo\n\ncd /tmp/gitops-repo\n\nFILE=gitops/overlays/dev/kustomization.yaml\n\ntest \"$(grep -c '^[[:space:]]*digest:' \"$FILE\")\" -eq 1\n\nsed -i \\\n  \"s|digest: sha256:[0-9a-f]*|digest: $IMAGE_DIGEST|\" \\\n  \"$FILE\"\n\necho \"=== GitOps configuration ===\"\ncat \"$FILE\"\n\necho \"=== Proposed changes ===\"\ngit diff -- \"$FILE\"\n\necho \"=== Preview completed ===\"\n"
+      }
+    ]
+  }
+}

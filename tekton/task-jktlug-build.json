@@ -1,0 +1,65 @@
+{
+  "apiVersion": "tekton.dev/v1",
+  "kind": "Task",
+  "metadata": {
+    "name": "jktlug-build",
+    "namespace": "ci"
+  },
+  "spec": {
+    "description": "Build the static Astro artifact and verify its legacy URLs over NGINX.",
+    "params": [
+      {
+        "name": "revision",
+        "type": "string"
+      }
+    ],
+    "results": [
+      {
+        "description": "Path to the verified site relative to the source workspace.",
+        "name": "artifact-path",
+        "type": "string"
+      }
+    ],
+    "steps": [
+      {
+        "computeResources": {},
+        "env": [
+          {
+            "name": "REVISION",
+            "value": "$(params.revision)"
+          }
+        ],
+        "image": "node:24-bookworm",
+        "name": "checkout",
+        "script": "#!/bin/sh\nset -eu\ngit clone --no-checkout https://github.com/jktlug/jktlug.id.git .\ngit checkout --detach \"$REVISION\"\ngit log -1 --oneline\n",
+        "workingDir": "$(workspaces.source.path)"
+      },
+      {
+        "computeResources": {},
+        "env": [
+          {
+            "name": "ASTRO_TELEMETRY_DISABLED",
+            "value": "1"
+          }
+        ],
+        "image": "node:24-bookworm",
+        "name": "build",
+        "script": "#!/bin/sh\nset -eu\nnpm ci --prefix astro-preview\nnpm run build --prefix astro-preview\n",
+        "workingDir": "$(workspaces.source.path)"
+      },
+      {
+        "computeResources": {},
+        "image": "debian:13-slim",
+        "name": "verify",
+        "script": "#!/bin/sh\nset -eu\nexport DEBIAN_FRONTEND=noninteractive\napt-get update\napt-get install -y --no-install-recommends nginx python3\npreview_prefix=\"$PWD/astro-preview/\"\nmkdir -p \"${preview_prefix}.nginx\"\nnginx -p \"$preview_prefix\" -c nginx.conf\ntrap 'nginx -p \"$preview_prefix\" -c nginx.conf -s quit' EXIT\npython3 astro-preview/verify.py\nprintf '%s' astro-preview/dist > '$(results.artifact-path.path)'\n",
+        "workingDir": "$(workspaces.source.path)"
+      }
+    ],
+    "workspaces": [
+      {
+        "description": "Writable workspace containing a checkout at its root.",
+        "name": "source"
+      }
+    ]
+  }
+}
