@@ -14,3 +14,8 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: jktlug-dev
+
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
