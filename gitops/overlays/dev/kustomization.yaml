@@ -9,7 +9,7 @@ resources:
 images:
   - name: docker.io/library/jktlug-website
     newName: registry.industrialisasi.com/jktlug-website
-    digest: sha256:25bbedb6cb3a6c4c0fd18555f9bfd56c7cddf9952529aca763c271cb308254ad
+    digest: sha256:84feb2173a5f219c4331a194ec1551bb7a36d188aa5c521ae6774e8e4d6567fd
 
 patches:
   - path: deployment-patch.yaml
