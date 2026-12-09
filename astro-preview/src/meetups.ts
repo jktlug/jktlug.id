@@ -4,6 +4,20 @@ import type { Language } from './site';
 export type Meetup = CollectionEntry<'meetups'>;
 export type MeetupTranslation = CollectionEntry<'meetupTranslations'>;
 
+const meetupPhotos = import.meta.glob<string>(
+  './content/meetups/*/photos/*.{avif,jpeg,jpg,png,webp}',
+  { eager: true, query: '?url', import: 'default' },
+);
+
+export function getMeetupPhotos(meetupId: string) {
+  const directory = `./content/meetups/${meetupId}/photos/`;
+
+  return Object.entries(meetupPhotos)
+    .filter(([path]) => path.startsWith(directory))
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([path, src]) => ({ src, caption: path.slice(directory.length) }));
+}
+
 export async function getMeetups() {
   const [meetups, translations] = await Promise.all([
     getCollection('meetups'),
