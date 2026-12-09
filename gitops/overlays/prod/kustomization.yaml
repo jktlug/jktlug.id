@@ -5,4 +5,4 @@ resources:
   - deployment.json
 images:
   - name: registry.industrialisasi.com/jktlug-website
-    digest: sha256:aefcb1819dca69b889babdd4bb6fa54cb06f730cf8f6d9cc9c03547484824565
+    digest: sha256:7678e4ebbe8374c1015c2612cf19ccc55a29c89ca5d9e11176fc5de0d0bbc475
