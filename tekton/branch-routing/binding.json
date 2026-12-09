@@ -1,0 +1,20 @@
+{
+  "apiVersion": "triggers.tekton.dev/v1beta1",
+  "kind": "TriggerBinding",
+  "metadata": {
+    "name": "jktlug-branch-push",
+    "namespace": "ci"
+  },
+  "spec": {
+    "params": [
+      {
+        "name": "revision",
+        "value": "$(body.after)"
+      },
+      {
+        "name": "branch",
+        "value": "$(extensions.branch_name)"
+      }
+    ]
+  }
+}

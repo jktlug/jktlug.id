@@ -1,0 +1,71 @@
+{
+  "apiVersion": "tekton.dev/v1",
+  "kind": "Task",
+  "metadata": {
+    "name": "jktlug-publish-gitops-auto",
+    "namespace": "ci"
+  },
+  "spec": {
+    "params": [
+      {
+        "name": "revision",
+        "type": "string"
+      },
+      {
+        "name": "image-digest",
+        "type": "string"
+      },
+      {
+        "name": "branch",
+        "type": "string"
+      }
+    ],
+    "steps": [
+      {
+        "computeResources": {},
+        "env": [
+          {
+            "name": "REVISION",
+            "value": "$(params.revision)"
+          },
+          {
+            "name": "IMAGE_DIGEST",
+            "value": "$(params.image-digest)"
+          },
+          {
+            "name": "SOURCE_BRANCH",
+            "value": "$(params.branch)"
+          }
+        ],
+        "image": "registry.industrialisasi.com/mirror/docker.io/library/node@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc",
+        "name": "commit-digest",
+        "script": "#!/usr/bin/env node\n\nconst fs = require(\"node:fs\");\nconst token = fs.readFileSync(\"/github-auth/token\", \"utf8\").trim();\n\nconst revision = process.env.REVISION;\nconst digest = process.env.IMAGE_DIGEST;\nconst branch = process.env.SOURCE_BRANCH;\nconst repository = \"jktlug/jktlug.id\";\n\nasync function request(url, body) {\n  const response = await fetch(url, {\n    method: body ? \"POST\" : \"GET\",\n    headers: {\n      Authorization: \"Bearer \" + token,\n      Accept: \"application/vnd.github+json\",\n      \"Content-Type\": \"application/json\"\n    },\n    body: body ? JSON.stringify(body) : undefined,\n    signal: AbortSignal.timeout(20000)\n  });\n\n  const data = await response.json();\n\n  if (!response.ok || data.errors)\n    throw new Error(\n      JSON.stringify(data.errors || data.message)\n    );\n\n  return data;\n}\n\nasync function main() {\n  if (![\"dev\", \"main\"].includes(branch))\n    throw new Error(\"Invalid source branch\");\n\n  if (!/^[0-9a-f]{40}$/.test(revision))\n    throw new Error(\"Invalid revision\");\n\n  if (!/^sha256:[0-9a-f]{64}$/.test(digest))\n    throw new Error(\"Invalid digest\");\n\n  const environment = branch === \"main\" ? \"prod\" : \"dev\";\n  const file = `gitops/overlays/${environment}/kustomization.yaml`;\n  const repo = `https://api.github.com/repos/${repository}`;\n\n  const head = await request(\n    `${repo}/git/ref/heads/${branch}`\n  );\n\n  if (head.object.sha !== revision)\n    throw new Error(\"Stale build: branch HEAD has changed\");\n\n  const current = await request(\n    `${repo}/contents/${file}?ref=${revision}`\n  );\n\n  const content = Buffer.from(\n    current.content, \"base64\"\n  ).toString(\"utf8\");\n\n  const pattern =\n    /^([ \\t]*digest:[ \\t]*)sha256:[0-9a-f]{64}[ \\t]*$/gm;\n\n  if ([...content.matchAll(pattern)].length !== 1)\n    throw new Error(\"Expected exactly one image digest\");\n\n  const updated = content.replace(\n    pattern, (_, prefix) => prefix + digest\n  );\n\n  if (content === updated) {\n    console.log(\"Image digest already configured\");\n    return;\n  }\n\n  const result = await request(\n    \"https://api.github.com/graphql\",\n    {\n      query: `\n        mutation($input: CreateCommitOnBranchInput!) {\n          createCommitOnBranch(input: $input) {\n            commit { oid url }\n          }\n        }\n      `,\n      variables: {\n        input: {\n          branch: {\n            repositoryNameWithOwner: repository,\n            branchName: branch\n          },\n          expectedHeadOid: revision,\n          message: {\n            headline: `chore(gitops): deploy ${environment}`,\n            body: `Source: ${revision}\\nImage: ${digest}`\n          },\n          fileChanges: {\n            additions: [{\n              path: file,\n              contents: Buffer.from(updated).toString(\"base64\")\n            }]\n          }\n        }\n      }\n    }\n  );\n\n  console.log(\n    \"Deployment commit:\",\n    result.data.createCommitOnBranch.commit.url\n  );\n}\n\nmain().catch(error => {\n  console.error(error.message);\n  process.exit(1);\n});\n",
+        "securityContext": {
+          "allowPrivilegeEscalation": false,
+          "capabilities": {
+            "drop": [
+              "ALL"
+            ]
+          },
+          "runAsNonRoot": true,
+          "runAsUser": 1000
+        },
+        "volumeMounts": [
+          {
+            "mountPath": "/github-auth",
+            "name": "github-auth",
+            "readOnly": true
+          }
+        ]
+      }
+    ],
+    "volumes": [
+      {
+        "name": "github-auth",
+        "secret": {
+          "secretName": "jktlug-github-write"
+        }
+      }
+    ]
+  }
+}
