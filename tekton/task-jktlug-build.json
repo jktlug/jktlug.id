@@ -29,7 +29,7 @@
             "value": "$(params.revision)"
           }
         ],
-        "image": "node:24-bookworm",
+        "image": "registry.industrialisasi.com/mirror/docker.io/library/node@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc",
         "name": "checkout",
         "script": "#!/bin/sh\nset -eu\ngit clone --no-checkout https://github.com/jktlug/jktlug.id.git .\ngit checkout --detach \"$REVISION\"\ngit log -1 --oneline\n",
         "workingDir": "$(workspaces.source.path)"
@@ -42,14 +42,14 @@
             "value": "1"
           }
         ],
-        "image": "node:24-bookworm",
+        "image": "registry.industrialisasi.com/mirror/docker.io/library/node@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc",
         "name": "build",
         "script": "#!/bin/sh\nset -eu\nnpm ci --prefix astro-preview\nnpm run build --prefix astro-preview\n",
         "workingDir": "$(workspaces.source.path)"
       },
       {
         "computeResources": {},
-        "image": "debian:13-slim",
+        "image": "registry.industrialisasi.com/mirror/docker.io/library/debian@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0",
         "name": "verify",
         "script": "#!/bin/sh\nset -eu\nexport DEBIAN_FRONTEND=noninteractive\napt-get update\napt-get install -y --no-install-recommends nginx python3\npreview_prefix=\"$PWD/astro-preview/\"\nmkdir -p \"${preview_prefix}.nginx\"\nnginx -p \"$preview_prefix\" -c nginx.conf\ntrap 'nginx -p \"$preview_prefix\" -c nginx.conf -s quit' EXIT\npython3 astro-preview/verify.py\nprintf '%s' astro-preview/dist > '$(results.artifact-path.path)'\n",
         "workingDir": "$(workspaces.source.path)"
