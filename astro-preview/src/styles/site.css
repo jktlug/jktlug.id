@@ -300,3 +300,5 @@ p { margin: 0; }
 }
 
 /* Automated CI/CD integration test */
+
+:root { --jktlug-ci-check: 1; }
