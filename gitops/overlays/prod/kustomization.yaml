@@ -1,0 +1,8 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: jktlug
+resources:
+  - deployment.json
+images:
+  - name: registry.industrialisasi.com/jktlug-website
+    digest: sha256:9752aaa5dfc37c986d78e6a18b6015366264b905bb2993aa6db1af8516ef3f83

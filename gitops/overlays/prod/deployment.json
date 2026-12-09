@@ -1,0 +1,169 @@
+{
+  "apiVersion": "apps/v1",
+  "kind": "Deployment",
+  "metadata": {
+    "name": "jktlug-website",
+    "namespace": "jktlug",
+    "labels": {
+      "app.kubernetes.io/component": "web",
+      "app.kubernetes.io/instance": "production",
+      "app.kubernetes.io/name": "jktlug-website"
+    },
+    "annotations": {}
+  },
+  "spec": {
+    "progressDeadlineSeconds": 600,
+    "revisionHistoryLimit": 10,
+    "selector": {
+      "matchLabels": {
+        "app.kubernetes.io/instance": "production",
+        "app.kubernetes.io/name": "jktlug-website"
+      }
+    },
+    "strategy": {
+      "rollingUpdate": {
+        "maxSurge": 1,
+        "maxUnavailable": 0
+      },
+      "type": "RollingUpdate"
+    },
+    "template": {
+      "metadata": {
+        "annotations": {
+          "kubectl.kubernetes.io/restartedAt": "2026-11-30T22:52:46+07:00"
+        },
+        "labels": {
+          "app.kubernetes.io/component": "web",
+          "app.kubernetes.io/instance": "production",
+          "app.kubernetes.io/name": "jktlug-website"
+        }
+      },
+      "spec": {
+        "containers": [
+          {
+            "image": "registry.industrialisasi.com/jktlug-website@sha256:9752aaa5dfc37c986d78e6a18b6015366264b905bb2993aa6db1af8516ef3f83",
+            "imagePullPolicy": "Always",
+            "livenessProbe": {
+              "failureThreshold": 3,
+              "httpGet": {
+                "path": "/",
+                "port": "http",
+                "scheme": "HTTP"
+              },
+              "initialDelaySeconds": 5,
+              "periodSeconds": 10,
+              "successThreshold": 1,
+              "timeoutSeconds": 1
+            },
+            "name": "nginx",
+            "ports": [
+              {
+                "containerPort": 8080,
+                "name": "http",
+                "protocol": "TCP"
+              }
+            ],
+            "readinessProbe": {
+              "failureThreshold": 3,
+              "httpGet": {
+                "path": "/",
+                "port": "http",
+                "scheme": "HTTP"
+              },
+              "initialDelaySeconds": 3,
+              "periodSeconds": 5,
+              "successThreshold": 1,
+              "timeoutSeconds": 1
+            },
+            "resources": {
+              "limits": {
+                "cpu": "200m",
+                "memory": "128Mi"
+              },
+              "requests": {
+                "cpu": "50m",
+                "memory": "32Mi"
+              }
+            },
+            "securityContext": {
+              "allowPrivilegeEscalation": false,
+              "capabilities": {
+                "drop": [
+                  "ALL"
+                ]
+              },
+              "readOnlyRootFilesystem": true
+            },
+            "terminationMessagePath": "/dev/termination-log",
+            "terminationMessagePolicy": "File",
+            "volumeMounts": [
+              {
+                "mountPath": "/tmp",
+                "name": "tmp"
+              },
+              {
+                "mountPath": "/var/cache/nginx",
+                "name": "cache"
+              },
+              {
+                "mountPath": "/var/log/nginx",
+                "name": "logs"
+              },
+              {
+                "mountPath": "/var/lib/nginx",
+                "name": "lib"
+              },
+              {
+                "mountPath": "/run",
+                "name": "run"
+              }
+            ]
+          }
+        ],
+        "dnsPolicy": "ClusterFirst",
+        "imagePullSecrets": [
+          {
+            "name": "jktlug-registry-pull"
+          },
+          {
+            "name": "regcred"
+          }
+        ],
+        "restartPolicy": "Always",
+        "schedulerName": "default-scheduler",
+        "securityContext": {
+          "runAsGroup": 33,
+          "runAsNonRoot": true,
+          "runAsUser": 33,
+          "seccompProfile": {
+            "type": "RuntimeDefault"
+          }
+        },
+        "terminationGracePeriodSeconds": 30,
+        "volumes": [
+          {
+            "emptyDir": {},
+            "name": "tmp"
+          },
+          {
+            "emptyDir": {},
+            "name": "cache"
+          },
+          {
+            "emptyDir": {},
+            "name": "logs"
+          },
+          {
+            "emptyDir": {},
+            "name": "lib"
+          },
+          {
+            "emptyDir": {},
+            "name": "run"
+          }
+        ]
+      }
+    },
+    "replicas": 2
+  }
+}
