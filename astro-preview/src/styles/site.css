@@ -298,3 +298,5 @@ p { margin: 0; }
   .meetup-list { margin-top: 24px; }
   .footer-inner { padding-block: 36px 20px; }
 }
+
+/* Automated CI/CD integration test */
