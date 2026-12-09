@@ -8,7 +8,7 @@ spec:
 
   source:
     repoURL: https://github.com/jktlug/jktlug.id.git
-    targetRevision: main
+    targetRevision: dev
     path: gitops/overlays/dev
 
   destination:
