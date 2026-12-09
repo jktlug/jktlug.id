@@ -12,7 +12,8 @@ export const collections = {
       start: z.iso.datetime({ offset: true }),
       end: z.iso.datetime({ offset: true }),
       venue: z.string(),
-      registration: z.url(),
+      venueUrl: z.url().optional(),
+      registration: z.url().optional(),
       wikiPage: z.string().optional(),
     }).refine(({ start, end }) => Date.parse(end) > Date.parse(start), {
       message: 'The meetup end must be later than its start.',

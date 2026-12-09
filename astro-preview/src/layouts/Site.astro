@@ -1,6 +1,6 @@
 ---
-import { Image } from 'astro:assets';
-import logo from '../../../docroot/images/jktlug-logo.png';
+import darkLogo from '../../../docroot/images/jktlug-logo-dark.svg?url';
+import lightLogo from '../../../docroot/images/jktlug-logo.svg?url';
 import { copy, languages, publicPath, siteName, type Language } from '../site';
 import '@fontsource-variable/plus-jakarta-sans';
 import '../styles/site.css';
@@ -32,8 +32,11 @@ const themes = ['system', 'light', 'dark'] as const;
     <header class="site-header">
       <div class="container header-inner">
         <a class="brand" href={publicPath(language)}>
-          <span class="brand-mark"><Image src={logo} alt="" width={104} height={130} loading="eager" /></span>
-          <span>{siteName}</span>
+          <span class="brand-mark">
+            <img class="brand-logo-light" src={lightLogo} alt="" width="1034" height="1294" />
+            <img class="brand-logo-dark" src={darkLogo} alt="" width="1034" height="1294" />
+          </span>
+          <span class="brand-name">{siteName}</span>
         </a>
         <div class="header-controls">
           <nav class="languages" aria-label={text.language}>

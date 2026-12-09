@@ -8,6 +8,16 @@ This repository was originally forked from the [Tokyo Linux Users Group](tlug.jp
 
 Current design: https://design.penpot.app/?screen=viewer&file-id=42288968-6e5e-808d-8008-f70b0efa03cb&page-id=a9dfceca-5c35-8041-8008-a5e42ed328a2&section=interactions&index=0&share-id=4be159f9-a5ea-4fba-8d00-22888890a17b
 
+## Local development
+
+From the repository root, start the Astro development server with Docker Compose Watch.
+
+```sh
+docker compose up --build --watch jktlug-dev
+```
+
+Open [http://127.0.0.1:4321/](http://127.0.0.1:4321/). The browser refreshes as you edit event Markdown, templates, and styles. Press `Ctrl+C` to stop the development server.
+
 ## Building
 
 Use Node.js 24 and npm to build from the repository root.
@@ -34,6 +44,6 @@ The [Tekton build task](tekton/README.md) builds the Astro artifact and verifies
 ## Documentation
 
 - [k3s deployment](k3s/README.md)
-- [Historical development log](doc/development-log.md)
+- [Current development workflow](doc/development-log.md)
 
 [Tokyo Linux Users Group]: https://JKTLUG.jp

@@ -1,5 +1,5 @@
-# Build the static site. The runtime stage serves only the compiled files.
-FROM node:24-bookworm-slim AS builder
+# Share the source and dependencies between development and the static build.
+FROM node:24-bookworm-slim AS source
 
 ENV ASTRO_TELEMETRY_DISABLED=1
 WORKDIR /build/astro-preview
@@ -10,6 +10,8 @@ RUN npm ci
 COPY astro-preview/astro.config.mjs ./
 COPY astro-preview/src/ ./src/
 COPY docroot/ /build/docroot/
+
+FROM source AS builder
 RUN npm run build
 
 FROM debian:13
