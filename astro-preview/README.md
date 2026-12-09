@@ -28,6 +28,8 @@ After editing the content or styles, run `npm run build` from `astro-preview/` a
 
 Meetup Markdown lives in `src/content/meetups/`, with one URL-safe folder per event. The `en.md` front matter supplies the venue, registration URL, and ISO 8601 start and end times. The paired `id.md` supplies the Indonesian title and body, with an optional localized venue. Astro selects the next scheduled meetup by start time and adds finished events to the archive by end time. Rebuild after schedule changes or when an event ends. `SOURCE_DATE_EPOCH` can pin the build clock for a reproducible check.
 
+Add past-meetup photos to that event's `photos/` subfolder using `.avif`, `.jpeg`, `.jpg`, `.png`, or `.webp` files. Event pages show each filename as its caption in a responsive gallery, with one column on mobile. Events without photos do not show an empty gallery.
+
 The migrated Markdown and bundled logo come from commit `1d742e0` on `main`. Pages link to their wiki sources and the repository's CC BY 4.0 license. The November meetup uses the venue wording from its source wiki page. `docroot/data/events.json` uses “GSIH Spooke 002 (Markas Indonesia), Jakarta Pusat,” and Luma lists the district publicly.
 
 ## Legacy URL inventory
