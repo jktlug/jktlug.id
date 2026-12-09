@@ -1,0 +1,71 @@
+{
+  "apiVersion": "triggers.tekton.dev/v1beta1",
+  "kind": "EventListener",
+  "metadata": {
+    "name": "jktlug",
+    "namespace": "ci"
+  },
+  "spec": {
+    "namespaceSelector": {},
+    "resources": {},
+    "serviceAccountName": "jktlug-trigger",
+    "triggers": [
+      {
+        "bindings": [
+          {
+            "kind": "TriggerBinding",
+            "ref": "jktlug-branch-push"
+          }
+        ],
+        "interceptors": [
+          {
+            "params": [
+              {
+                "name": "secretRef",
+                "value": {
+                  "secretKey": "secretToken",
+                  "secretName": "jktlug-webhook-secret"
+                }
+              },
+              {
+                "name": "eventTypes",
+                "value": [
+                  "push"
+                ]
+              }
+            ],
+            "ref": {
+              "kind": "ClusterInterceptor",
+              "name": "github"
+            }
+          },
+          {
+            "params": [
+              {
+                "name": "filter",
+                "value": "body.repository.full_name == 'jktlug/jktlug.id' && (body.ref == 'refs/heads/main' || body.ref == 'refs/heads/dev') && body.deleted == false && body.after.matches('^[0-9a-f]{40}$') && body.commits.exists(c,\n  (c.added + c.modified + c.removed).exists(p,\n    p.startsWith('astro-preview/')\n    || p.startsWith('docroot/')\n    || p.startsWith('wiki/')\n    || p == 'Dockerfile'\n    || p == 'Dockerfile.runtime'\n    || p == '.dockerignore'\n    || p == 'nginx.conf'\n    || p == 'nginx-legacy.map'\n  )\n)"
+              },
+              {
+                "name": "overlays",
+                "value": [
+                  {
+                    "key": "branch_name",
+                    "expression": "body.ref.split(\"/\")[2]"
+                  }
+                ]
+              }
+            ],
+            "ref": {
+              "kind": "ClusterInterceptor",
+              "name": "cel"
+            }
+          }
+        ],
+        "name": "github-branch-push",
+        "template": {
+          "ref": "jktlug-branch-pipeline"
+        }
+      }
+    ]
+  }
+}
