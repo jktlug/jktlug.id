@@ -58,6 +58,7 @@ export const copy = {
     registration: 'Registration',
     register: 'RSVP on Luma',
     eventListing: 'View event on Luma',
+    photos: 'Photos',
     source: 'Adapted from the JKTLUG wiki',
   },
   id: {
@@ -96,6 +97,7 @@ export const copy = {
     registration: 'Pendaftaran',
     register: 'Daftar di Luma',
     eventListing: 'Lihat acara di Luma',
+    photos: 'Foto',
     source: 'Diadaptasi dari wiki JKTLUG',
   },
 };

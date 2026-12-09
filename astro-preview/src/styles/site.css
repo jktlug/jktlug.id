@@ -243,6 +243,16 @@ p { margin: 0; }
 .meetup-facts { display: grid; gap: 1.5rem; margin-block: 1.75rem; }
 .meetup-facts dt { margin-bottom: 0.4rem; font-size: 1.25rem; line-height: 1.2; }
 .meetup-facts dd { margin: 0; }
+.meetup-gallery { margin-block: 1.75rem; }
+.meetup-gallery h2 { margin-bottom: 0.75rem; font-size: 1.25rem; }
+.meetup-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 1rem;
+}
+.meetup-gallery figure { min-width: 0; margin: 0; }
+.meetup-gallery img { display: block; width: 100%; height: auto; border-radius: 8px; }
+.meetup-gallery figcaption { margin-top: 0.35rem; color: var(--muted); font-size: 0.8125rem; }
 .meetup-facts-compact {
   display: flex;
   flex-wrap: wrap;
@@ -288,6 +298,7 @@ p { margin: 0; }
   .event-card-title, .row-title { font-size: 1.0625rem; }
   .event-card, .inline-links, .row-link { font-size: 0.8125rem; }
   .meetup-facts-compact { font-size: 0.75rem; }
+  .meetup-gallery-grid { grid-template-columns: 1fr; }
   .meetup-row { align-items: flex-start; flex-direction: column; gap: 0.6rem; }
   .meetup-list { margin-top: 24px; }
   .footer-inner { padding-block: 4px 20px; }

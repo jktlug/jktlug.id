@@ -1,0 +1,27 @@
+---
+interface Photo {
+  src: string;
+  caption: string;
+}
+
+interface Props {
+  photos: Photo[];
+  label: string;
+}
+
+const { photos, label } = Astro.props;
+---
+
+{photos.length > 0 && (
+  <section class="meetup-gallery" aria-label={label}>
+    <h2>{label}</h2>
+    <div class="meetup-gallery-grid">
+      {photos.map(({ src, caption }) => (
+        <figure>
+          <img src={src} alt={caption} loading="lazy" decoding="async" />
+          <figcaption>{caption}</figcaption>
+        </figure>
+      ))}
+    </div>
+  </section>
+)}
