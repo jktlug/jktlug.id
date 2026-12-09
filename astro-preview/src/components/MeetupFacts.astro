@@ -24,6 +24,6 @@ const text = copy[language];
   </div>
   <div>
     <dt id={language === 'id' ? 'lokasi' : 'location'}>{text.venue}</dt>
-    <dd>{event.venue}</dd>
+    <dd>{event.venueUrl ? <a href={event.venueUrl}>{event.venue}</a> : event.venue}</dd>
   </div>
 </dl>

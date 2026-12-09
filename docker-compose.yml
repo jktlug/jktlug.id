@@ -1,5 +1,3 @@
-version: "3.8"
-
 services:
     jktlug:
         build:
@@ -9,13 +7,29 @@ services:
         ports:
             - "80:8080"
         restart: unless-stopped
-        # If you run behind a reverse proxy (e.g. Traefik, Caddy, or another
-        # nginx on the host), you can expose only internally and let the proxy
-        # handle TLS / JKTLUG.id:
-        # ports: []
-        # networks:
-        #   - proxy
 
-# networks:
-#   proxy:
-#     external: true
+    jktlug-dev:
+        profiles: [dev]
+        build:
+            context: .
+            target: source
+        command: ["npm", "exec", "--", "astro", "dev", "--host", "0.0.0.0"]
+        ports:
+            - "127.0.0.1:4321:4321"
+        develop:
+            watch:
+                - action: sync
+                  path: ./astro-preview/src
+                  target: /build/astro-preview/src
+                - action: sync
+                  path: ./astro-preview/astro.config.mjs
+                  target: /build/astro-preview/astro.config.mjs
+                - action: sync
+                  path: ./docroot
+                  target: /build/docroot
+                - action: rebuild
+                  path: ./astro-preview/package.json
+                - action: rebuild
+                  path: ./astro-preview/package-lock.json
+                - action: rebuild
+                  path: ./Dockerfile

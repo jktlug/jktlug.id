@@ -31,5 +31,6 @@ export default defineConfig({
   output: 'static',
   trailingSlash: 'always',
   build: { format: 'directory' },
+  vite: { server: { fs: { allow: ['.', '../docroot/images'] } } },
   integrations: [legacyAssets],
 });
