@@ -1,6 +1,6 @@
 # JKTLUG Astro site
 
-This directory builds the static site used by the production pipeline. The local NGINX preview uses the same legacy redirect map as the k3s image.
+This directory builds the static site. The local NGINX preview uses the same legacy redirect map as the Docker NGINX image.
 
 ## Run locally
 
@@ -36,4 +36,4 @@ The migrated Markdown and bundled logo come from commit `1d742e0` on `main`. Pag
 
 The build copies `/images/jktlug-logo.png`, `/images/jktlug.png`, `/css/common.css`, `/css/jktlug.css`, `/js/events.js`, and `/data/events.json` verbatim from `docroot/`. `Special:Listusers` and `Category:Articles` had no generated pages and continue to return 404. The migration preserves their references as text.
 
-`verify.py` checks that every inventoried URL redirects directly to its intended page, every destination serves static HTML, and all legacy asset bytes match. The Tekton Task runs these checks over NGINX before handing the artifact to the image build.
+`verify.py` checks that every inventoried URL redirects directly to its intended page, every destination serves static HTML, and all legacy asset bytes match.

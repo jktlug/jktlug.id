@@ -2,7 +2,7 @@ JKTLUG.id: Jakarta Linux Users Group Website
 =============================================
 
 This is the website for the [Jakarta Linux Users Group](https://jktlug.id).
-Astro builds the static site, and NGINX serves it on port 8080 in k3s.
+Astro builds the static site, and NGINX serves it with legacy wiki redirects.
 
 This repository was originally forked from the [Tokyo Linux Users Group](tlug.jp) website and is being migrated for Jakarta/Indonesia use.
 
@@ -32,7 +32,7 @@ The build writes to `astro-preview/dist/`. See the [local NGINX instructions](as
 
 ## Deployment
 
-The [Tekton build task](tekton/README.md) builds the Astro artifact and verifies its legacy URLs through NGINX. The release pipeline can package the verified artifact with `Dockerfile.runtime`, publish the image to a registry, and roll it out to k3s.
+The [GitHub Actions workflow](.github/workflows/build-static.yaml) builds the Astro static site, packages `astro-preview/dist/` as `jktlug-site.tar.gz` with a SHA-256 checksum, and publishes a versioned GitHub Release on pushes to `main`.
 
 ## Project Structure
 
@@ -43,7 +43,6 @@ The [Tekton build task](tekton/README.md) builds the Astro artifact and verifies
 
 ## Documentation
 
-- [k3s deployment](k3s/README.md)
 - [Current development workflow](doc/development-log.md)
 
-[Tokyo Linux Users Group]: https://JKTLUG.jp
+[Jakarta Linux Users Group]: https://JKTLUG.jp
