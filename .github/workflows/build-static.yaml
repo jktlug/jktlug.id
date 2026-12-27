@@ -1,0 +1,44 @@
+name: Build JKTLUG static site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: astro-preview/package-lock.json
+
+      - name: Build
+        working-directory: astro-preview
+        run: |
+          npm ci
+          npm run build
+          test -s dist/index.html
+
+      - name: Package static site
+        run: |
+          tar -C astro-preview/dist -czf jktlug-site.tar.gz .
+          sha256sum jktlug-site.tar.gz > jktlug-site.sha256
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: jktlug-site
+          path: |
+            jktlug-site.tar.gz
+            jktlug-site.sha256
+          if-no-files-found: error
+          retention-days: 14
