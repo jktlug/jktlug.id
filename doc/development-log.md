@@ -1,7 +1,7 @@
 # Current JKTLUG Development Workflow
 
 Astro builds the English and Indonesian site into `astro-preview/dist/`.
-NGINX serves the static files on port 8080 in k3s and redirects existing wiki
+NGINX serves the static files and redirects existing wiki
 URLs using [`nginx-legacy.map`](../nginx-legacy.map).
 
 ## Local development
@@ -47,16 +47,8 @@ cover legacy redirects, their destinations, and the preserved assets.
 
 ## Deployment
 
-The branch-aware Tekton configuration on `main` responds to pushes that
-change site or build files on `dev` or `main`. Tekton builds the pushed
-revision, verifies it through NGINX, and publishes the image built with
-`Dockerfile.runtime` to the private registry. The pipeline updates the image
-digest in the matching Kustomize overlay if the branch still points to the
-built revision. Digest-only changes fall outside the build trigger.
-
-Argo CD automatically syncs each overlay to its k3s namespace.
-
-| Environment | Branch | Overlay | Namespace |
-| --- | --- | --- | --- |
-| Development | `dev` | `gitops/overlays/dev` | `jktlug-dev` |
-| Production | `main` | `gitops/overlays/prod` | `jktlug` |
+The [GitHub Actions workflow](../.github/workflows/build-static.yaml) builds
+the Astro static site into `astro-preview/dist/`, packages it as
+`jktlug-site.tar.gz` with `jktlug-site.sha256`, and uploads the build
+artifact. On pushes to `main`, the `publish` job verifies the checksum and
+creates a versioned GitHub Release tagged `site-<commit-sha>`.
