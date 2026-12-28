@@ -4,6 +4,20 @@ This directory builds the static site. The local NGINX preview uses the same leg
 
 ## Run locally
 
+### Development server
+
+Make sure Node 24 LTS and npm are on your `PATH`. From `astro-preview/`, install dependencies and start the Astro dev server:
+
+```sh
+cd astro-preview
+npm ci
+npm run dev
+```
+
+Open the [English homepage](http://127.0.0.1:4321/) or the [Indonesian homepage](http://127.0.0.1:4321/id/). The browser reloads automatically as you edit Markdown, templates, or styles. Press `Ctrl+C` to stop.
+
+### Static build with NGINX
+
 Make sure Node 24 LTS, npm, and NGINX are on your `PATH`. From the repository root, run:
 
 ```sh

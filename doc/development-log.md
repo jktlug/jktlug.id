@@ -6,29 +6,34 @@ URLs using [`nginx-legacy.map`](../nginx-legacy.map).
 
 ## Local development
 
-The local `dev` checkout includes an Astro development server with Docker
-Compose Watch. From the repository root, run:
+Use Node.js 24 and npm to run the Astro development server from the repository
+root:
+
+```sh
+npm ci --prefix astro-preview
+npm run dev --prefix astro-preview
+```
+
+Alternatively, run the development server in Docker with Compose Watch:
 
 ```sh
 docker compose up --build --watch jktlug-dev
 ```
 
-Compose syncs Astro source, configuration, and legacy assets as they change.
-It rebuilds the image when the Dockerfile or npm dependency files change.
-Open the [local development site](http://127.0.0.1:4321/).
+Compose syncs Astro source, configuration, and legacy assets as they change,
+and rebuilds the image when `Dockerfile` or npm dependency files change.
+Open [http://127.0.0.1:4321/](http://127.0.0.1:4321/) (English) or
+[http://127.0.0.1:4321/id/](http://127.0.0.1:4321/id/) (Indonesian).
 
 ## Meetup content
 
 Each meetup has an `en.md` and an `id.md` in its own folder under
 `astro-preview/src/content/meetups/`. The English front matter holds the
-start and end times, with time zone offsets, and the venue. Astro selects the
-next meetup and archives finished events at build time. Rebuild the site to
-refresh those listings as the schedule changes.
-
-The local `dev` checkout includes both December Coffee Social pages. It also
-supports optional `venueUrl` and `registration` fields. The Coffee Social
-links to the venue map and has no registration link. The header uses the dark
-JKTLUG logo when dark mode is active.
+start and end times, with time zone offsets, and the venue. Optional
+`venueUrl` and `registration` fields link to a venue map or RSVP page when
+available. Astro selects the next meetup and archives finished events at
+build time, so rebuild the site whenever the schedule changes or an event
+ends.
 
 ## Build and verification
 
@@ -41,14 +46,24 @@ npm run build --prefix astro-preview
 python3 astro-preview/verify.py --artifact-only
 ```
 
-For HTTP checks, run the local NGINX preview and the verifier. The checks
-cover legacy redirects, their destinations, and the preserved assets.
+For HTTP checks, run the local NGINX preview (or the Docker container) and
+the verifier. The checks cover legacy redirects, their destinations, and the
+preserved assets.
 [NGINX preview and verification instructions](../astro-preview/README.md#run-locally)
 
 ## Deployment
 
-The [GitHub Actions workflow](../.github/workflows/build-static.yaml) builds
-the Astro static site into `astro-preview/dist/`, packages it as
-`jktlug-site.tar.gz` with `jktlug-site.sha256`, and uploads the build
-artifact. On pushes to `main`, the `publish` job verifies the checksum and
-creates a versioned GitHub Release tagged `site-<commit-sha>`.
+The site no longer uses Kubernetes/k3s, Tekton, GitOps, or a private
+container registry. Deployments use Docker with NGINX or the versioned static
+release archives built by GitHub Actions:
+
+- **Docker**: The multi-stage [`Dockerfile`](../Dockerfile) builds the static
+  site with Node.js 24 and serves it via NGINX on port `8080` as `www-data`
+  with [`nginx-legacy.map`](../nginx-legacy.map). Start or update the
+  production container with `docker compose up -d --build` (see
+  [Deployment](../README.md#deployment) in the root README).
+- **GitHub Actions**: The [build workflow](../.github/workflows/build-static.yaml)
+  builds `astro-preview/dist/`, packages it as `jktlug-site.tar.gz` with
+  `jktlug-site.sha256`, and uploads the build artifact. On pushes to `main`,
+  the `publish` job verifies the checksum and creates a versioned GitHub
+  Release tagged `site-<commit-sha>`.
