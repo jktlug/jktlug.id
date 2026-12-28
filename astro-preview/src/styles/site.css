@@ -222,8 +222,8 @@ p { margin: 0; }
 .prose :is(h2, h3) { margin: 1.75rem 0 0.5rem; }
 .prose h2 { font-size: 1.25rem; }
 .prose h3 { font-size: 1.05rem; }
-.prose :is(p, ul) + :is(p, ul) { margin-top: 0.7rem; }
-.prose ul { padding-inline-start: 1.3rem; }
+.prose :is(p, ul, ol) + :is(p, ul, ol) { margin-top: 0.7rem; }
+.prose :is(ul, ol) { padding-inline-start: 1.3rem; }
 .prose .source-credit { margin-top: 1.65rem; color: var(--muted); font-size: 0.8125rem; }
 .prose .source-credit a { color: inherit; }
 
@@ -243,16 +243,69 @@ p { margin: 0; }
 .meetup-facts { display: grid; gap: 1.5rem; margin-block: 1.75rem; }
 .meetup-facts dt { margin-bottom: 0.4rem; font-size: 1.25rem; line-height: 1.2; }
 .meetup-facts dd { margin: 0; }
+.event-plan {
+  margin-block: 1.5rem;
+  padding: 0.9rem 1.15rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+}
+.event-plan summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.event-plan[open] summary {
+  margin-bottom: 0.85rem;
+  color: var(--ink);
+}
+.event-plan summary + * { margin-top: 0; }
+.event-plan :is(h2, h3) { margin-top: 1rem; font-size: 1.05rem; }
 .meetup-gallery { margin-block: 1.75rem; }
 .meetup-gallery h2 { margin-bottom: 0.75rem; font-size: 1.25rem; }
+.meetup-gallery-videos {
+  display: grid;
+  justify-items: start;
+  gap: 1.25rem;
+}
+.meetup-gallery-videos + .meetup-gallery-grid { margin-top: 1.25rem; }
 .meetup-gallery-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-  gap: 1rem;
+  align-items: start;
+  gap: 1.25rem;
 }
-.meetup-gallery figure { min-width: 0; margin: 0; }
-.meetup-gallery img { display: block; width: 100%; height: auto; border-radius: 8px; }
-.meetup-gallery figcaption { margin-top: 0.35rem; color: var(--muted); font-size: 0.8125rem; }
+.meetup-gallery figure {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--card-radius);
+  background: var(--card);
+}
+.meetup-gallery img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-bottom: 1px solid var(--line);
+}
+.meetup-gallery video {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 70vh;
+  border-bottom: 1px solid var(--line);
+}
+.meetup-gallery figcaption {
+  padding: 0.65rem 0.85rem;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
 .meetup-facts-compact {
   display: flex;
   flex-wrap: wrap;
