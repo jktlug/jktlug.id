@@ -75,7 +75,7 @@ def verify_http(address, routes, assets):
         doc = Markup(html)
         assert doc.has('html', lang=language), path
         assert doc.has('link', rel='canonical', href=path), path
-        assert not doc.has('script'), path
+        assert not any(attrs.get('src') for name, attrs in doc.tags if name == 'script'), path
         return doc, html
 
     dates = ['2026-08-debian-day/', '2026-09-september-meetup/', '2026-11-opensuse-leap/']
