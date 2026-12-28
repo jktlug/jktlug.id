@@ -26,6 +26,26 @@ const themes = ['system', 'light', 'dark'] as const;
     <title>{title ? `${title} · JKTLUG` : siteName}</title>
     <link rel="canonical" href={canonical} />
     {languages.map((code) => <link rel="alternate" hreflang={code} href={publicPath(code, section)} />)}
+    <script is:inline>
+      (() => {
+        const readCookie = (name) => {
+          const match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+          return match ? decodeURIComponent(match[1]) : '';
+        };
+        const theme = readCookie('jktlug_theme');
+        if (theme === 'light' || theme === 'dark') {
+          document.documentElement.dataset.theme = theme;
+        }
+        const savedLang = readCookie('jktlug_lang');
+        if ((savedLang === 'en' || savedLang === 'id') && savedLang !== document.documentElement.lang) {
+          const alt = document.querySelector(`link[rel="alternate"][hreflang="${savedLang}"]`);
+          const href = alt?.getAttribute('href');
+          if (href) {
+            location.replace(href + location.search + location.hash);
+          }
+        }
+      })();
+    </script>
   </head>
   <body class:list={{ 'home-page': !section }}>
     <a class="skip-link" href="#main">{text.skip}</a>
@@ -40,17 +60,15 @@ const themes = ['system', 'light', 'dark'] as const;
                 aria-label={code === 'en' ? 'English' : 'Bahasa Indonesia'}>{code.toUpperCase()}</a>
             ))}
           </nav>
-          <details class="theme-picker">
-            <summary>
-              {themes.map((theme) => <span class={`theme-label theme-label-${theme}`}>{text[theme]}</span>)}
-            </summary>
-            <fieldset>
-              <legend class="visually-hidden">{text.theme}</legend>
-              {themes.map((theme) => (
-                <label><input type="radio" name="theme" id={`theme-${theme}`} checked={theme === 'system'} /> {text[theme]}</label>
-              ))}
-            </fieldset>
-          </details>
+          <fieldset class="theme-toggle">
+            <legend class="visually-hidden">{text.theme}</legend>
+            {themes.map((theme) => (
+              <label>
+                <input type="radio" name="theme" id={`theme-${theme}`} value={theme} checked={theme === 'system'} autocomplete="off" />
+                <span>{text[theme]}</span>
+              </label>
+            ))}
+          </fieldset>
         </div>
       </div>
     </header>
@@ -91,5 +109,42 @@ const themes = ['system', 'light', 'dark'] as const;
         </a>
       </div>
     </footer>
+    <script is:inline>
+      (() => {
+        const setCookie = (name, value) => {
+          document.cookie = `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=31536000; SameSite=Lax`;
+        };
+        const readCookie = (name) => {
+          const match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+          return match ? decodeURIComponent(match[1]) : '';
+        };
+        const savedTheme = readCookie('jktlug_theme');
+        const initialTheme = savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : 'system';
+        const initialInput = document.getElementById(`theme-${initialTheme}`);
+        if (initialInput instanceof HTMLInputElement) {
+          initialInput.checked = true;
+        }
+        document.querySelectorAll('.theme-toggle input[name="theme"]').forEach((input) => {
+          input.addEventListener('change', () => {
+            if (!(input instanceof HTMLInputElement) || !input.checked) return;
+            const value = input.value;
+            if (value === 'light' || value === 'dark') {
+              document.documentElement.dataset.theme = value;
+            } else {
+              delete document.documentElement.dataset.theme;
+            }
+            setCookie('jktlug_theme', value);
+          });
+        });
+        document.querySelectorAll('.languages a[lang]').forEach((link) => {
+          link.addEventListener('click', () => {
+            const lang = link.getAttribute('lang');
+            if (lang === 'en' || lang === 'id') {
+              setCookie('jktlug_lang', lang);
+            }
+          });
+        });
+      })();
+    </script>
   </body>
 </html>
