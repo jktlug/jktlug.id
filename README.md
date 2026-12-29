@@ -53,7 +53,14 @@ The build writes to `astro-preview/dist/`. See the [local NGINX instructions](as
 
 The multi-stage [Dockerfile](Dockerfile) builds the Astro site with Node.js 24 and serves the static output with NGINX and [`nginx-legacy.map`](nginx-legacy.map) as a non-root user (`www-data`, UID/GID `33`) on container port `8080`.
 
-From the repository root, build and start the production container:
+On a server, pull and start the prebuilt image from GitHub Container Registry (`ghcr.io/jktlug/jktlug.id:latest`):
+
+```sh
+docker compose pull
+docker compose up -d
+```
+
+Or build and start locally from source:
 
 ```sh
 docker compose up -d --build
@@ -62,11 +69,10 @@ docker compose up -d --build
 This starts the `jktlug` service (`jktlug-website`) with `restart: unless-stopped` and publishes port `80` on the host (`80:8080`). The `jktlug-dev` service uses the `dev` profile and is not started by default.
 
 - **Behind a reverse proxy or TLS terminator**: change the `ports` mapping in [docker-compose.yml](docker-compose.yml) (for example, `127.0.0.1:8080:8080`) and proxy traffic to it.
-- **Updating the site**: pull the latest changes and rebuild. Because Astro classifies upcoming and past meetups at build time, rebuild after content updates or once a scheduled meetup ends:
+- **Updating the site**: pull the latest image and recreate the container (or `git pull && docker compose up -d --build` if building on the host). Because Astro classifies upcoming and past meetups at build time, rebuild or re-pull after content updates or once a scheduled meetup ends:
 
   ```sh
-  git pull
-  docker compose up -d --build
+  docker compose pull && docker compose up -d
   ```
 
 - **Logs and stopping**:
@@ -78,18 +84,18 @@ This starts the `jktlug` service (`jktlug-website`) with `restart: unless-stoppe
 
 ### With Docker CLI
 
-To build and run the image directly without Docker Compose:
+To run the prebuilt GHCR image directly without Docker Compose:
 
 ```sh
-docker build -t jktlug-website .
+docker pull ghcr.io/jktlug/jktlug.id:latest
 docker run -d \
   --name jktlug-website \
   --restart unless-stopped \
   -p 80:8080 \
-  jktlug-website
+  ghcr.io/jktlug/jktlug.id:latest
 ```
 
-Replace `-p 80:8080` with `-p 127.0.0.1:8080:8080` if port `80` is already in use or handled by a reverse proxy.
+Or build locally first with `docker build -t jktlug-website .` and run `jktlug-website`. Replace `-p 80:8080` with `-p 127.0.0.1:8080:8080` if port `80` is already in use or handled by a reverse proxy.
 
 ### Verifying the deployment
 
@@ -101,9 +107,12 @@ python3 astro-preview/verify.py http://127.0.0.1:80
 
 Adjust the URL if you mapped a different host port.
 
-### Static release archive (GitHub Actions)
+### CI/CD and release artifacts (GitHub Actions)
 
-The [GitHub Actions workflow](.github/workflows/build-static.yaml) builds the Astro static site, packages `astro-preview/dist/` as `jktlug-site.tar.gz` with a SHA-256 checksum, and publishes a versioned GitHub Release on pushes to `main`.
+The [GitHub Actions workflow](.github/workflows/build-static.yaml) runs on pull requests to `dev` and `main` as well as pushes to `main`. It builds [Dockerfile](Dockerfile) and verifies the running NGINX container with [`astro-preview/verify.py`](astro-preview/verify.py). On pushes to `main`, it publishes:
+
+- A container image to GitHub Container Registry (`ghcr.io/jktlug/jktlug.id:latest`, `:sha-<short>`, and `:<commit-sha>`)
+- A versioned GitHub Release (`site-<commit-sha>`) with `jktlug-site.tar.gz` and `jktlug-site.sha256`
 
 ## Project Structure
 

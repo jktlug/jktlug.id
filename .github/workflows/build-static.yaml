@@ -1,33 +1,44 @@
-name: Build JKTLUG static site
+name: Build and publish JKTLUG site
 
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main, dev]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  build:
+  build-and-verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v6
-        with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: astro-preview/package-lock.json
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
 
-      - name: Build
-        working-directory: astro-preview
+      - name: Build Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          load: true
+          tags: jktlug-site:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Verify Docker image over HTTP
         run: |
-          npm ci
-          npm run build
-          test -s dist/index.html
+          mkdir -p astro-preview/dist
+          docker run --rm -d --name jktlug-verify -p 127.0.0.1:18080:8080 jktlug-site:test
+          trap 'docker stop jktlug-verify >/dev/null 2>&1 || true' EXIT
+          docker cp jktlug-verify:/var/www/html/. astro-preview/dist/
+          curl --fail --silent --show-error --retry 10 --retry-delay 1 --retry-all-errors -o /dev/null http://127.0.0.1:18080/
+          python3 astro-preview/verify.py http://127.0.0.1:18080
 
       - name: Package static site
         run: |
@@ -42,8 +53,51 @@ jobs:
             jktlug-site.sha256
           if-no-files-found: error
           retention-days: 14
-  publish:
-    needs: build
+
+  publish-image:
+    needs: build-and-verify
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=latest
+            type=sha,prefix=sha-,format=short
+            type=raw,value=${{ github.sha }}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+
+  publish-release:
+    needs: build-and-verify
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
