@@ -1,5 +1,6 @@
 services:
     jktlug:
+        image: ghcr.io/jktlug/jktlug.id:latest
         build:
             context: .
             dockerfile: Dockerfile
