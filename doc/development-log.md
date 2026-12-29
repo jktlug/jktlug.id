@@ -59,11 +59,13 @@ release archives built by GitHub Actions:
 
 - **Docker**: The multi-stage [`Dockerfile`](../Dockerfile) builds the static
   site with Node.js 24 and serves it via NGINX on port `8080` as `www-data`
-  with [`nginx-legacy.map`](../nginx-legacy.map). Start or update the
-  production container with `docker compose up -d --build` (see
+  with [`nginx-legacy.map`](../nginx-legacy.map). Pull and start the prebuilt
+  GHCR image with `docker compose pull && docker compose up -d`, or build
+  locally with `docker compose up -d --build` (see
   [Deployment](../README.md#deployment) in the root README).
 - **GitHub Actions**: The [build workflow](../.github/workflows/build-static.yaml)
-  builds `astro-preview/dist/`, packages it as `jktlug-site.tar.gz` with
-  `jktlug-site.sha256`, and uploads the build artifact. On pushes to `main`,
-  the `publish` job verifies the checksum and creates a versioned GitHub
-  Release tagged `site-<commit-sha>`.
+  builds the Docker image, verifies it over HTTP with `verify.py`, and
+  packages `jktlug-site.tar.gz` with `jktlug-site.sha256`. On pushes to
+  `main`, it publishes the container image to
+  `ghcr.io/jktlug/jktlug.id` (`latest` and commit SHA tags) and creates a
+  versioned GitHub Release tagged `site-<commit-sha>`.
