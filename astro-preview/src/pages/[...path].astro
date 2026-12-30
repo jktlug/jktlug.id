@@ -1,10 +1,11 @@
 ---
 import { getCollection, render, type CollectionEntry } from 'astro:content';
 import MeetupFacts from '../components/MeetupFacts.astro';
+import MeetupGallery from '../components/MeetupGallery.astro';
 import MeetupRow from '../components/MeetupRow.astro';
 import SourceCredit from '../components/SourceCredit.astro';
 import Site from '../layouts/Site.astro';
-import { getMeetups } from '../meetups';
+import { getMeetupMedia, getMeetups } from '../meetups';
 import { copy, languages, matrix, publicPath, sitePath, telegram, type Language } from '../site';
 
 type ScheduledMeetup = Awaited<ReturnType<typeof getMeetups>>[number];
@@ -177,6 +178,15 @@ const Content = entry && (await render(entry)).Content;
       </h1>
       <div class="prose">
         {Content && <Content />}
+        {page.isPast && (
+          <MeetupGallery
+            media={getMeetupMedia(page.event.meetup.id, {
+              ...page.event.meetup.data.mediaCaptions,
+              ...localized(page.event).data.mediaCaptions,
+            })}
+            label={text.gallery}
+          />
+        )}
         <MeetupFacts event={eventFacts(page.event)} {language} />
         {page.event.meetup.data.registration && (
           <>

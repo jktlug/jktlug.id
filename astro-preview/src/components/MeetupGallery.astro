@@ -1,0 +1,38 @@
+---
+import type { MeetupMedia } from '../meetups';
+
+interface Props {
+  media: MeetupMedia[];
+  label: string;
+}
+
+const { media, label } = Astro.props;
+const videos = media.filter((item) => item.kind === 'video');
+const images = media.filter((item) => item.kind === 'image');
+---
+
+{media.length > 0 && (
+  <section class="meetup-gallery" aria-label={label}>
+    <h2>{label}</h2>
+    {videos.length > 0 && (
+      <div class="meetup-gallery-videos">
+        {videos.map(({ src, caption }) => (
+          <figure>
+            <video src={src} controls playsinline preload="metadata" aria-label={caption}></video>
+            <figcaption>{caption}</figcaption>
+          </figure>
+        ))}
+      </div>
+    )}
+    {images.length > 0 && (
+      <div class="meetup-gallery-grid">
+        {images.map(({ src, caption }) => (
+          <figure>
+            <img src={src} alt={caption} loading="lazy" decoding="async" />
+            <figcaption>{caption}</figcaption>
+          </figure>
+        ))}
+      </div>
+    )}
+  </section>
+)}
